@@ -90,6 +90,11 @@ public class ChatLanguageModelProvider {
     private double temperature;
 
     /**
+     * Reasoning effort for OpenAI reasoning models, or {@code null} to omit the parameter.
+     */
+    private String reasoningEffort;
+
+    /**
      * Creates a new chat language model provider with the specified configuration.
      * The configuration name should be in the format "mode_platform" (e.g., "simple_openai").
      *
@@ -134,6 +139,9 @@ public class ChatLanguageModelProvider {
         this.modelName = configuration.argumentAsString(modelKey, platform.getDefaultModel());
         this.seed = configuration.argumentAsInt("seed", DEFAULT_SEED);
         this.temperature = configuration.argumentAsDouble("temperature", DEFAULT_TEMPERATURE);
+        this.reasoningEffort = configuration.hasArgument("reasoning_effort")
+                ? configuration.argumentAsString("reasoning_effort")
+                : null;
     }
 
     /**
@@ -161,6 +169,15 @@ public class ChatLanguageModelProvider {
      */
     public double temperature() {
         return temperature;
+    }
+
+    /**
+     * Gets the reasoning effort sent to OpenAI, or {@code null} when the parameter is omitted.
+     *
+     * @return The configured reasoning effort
+     */
+    public String reasoningEffort() {
+        return reasoningEffort;
     }
 
     /**
@@ -224,13 +241,21 @@ public class ChatLanguageModelProvider {
         String openAiOrganizationId = providers.require("OPENAI_ORGANIZATION_ID");
         String openAiApiKey = providers.require("OPENAI_API_KEY");
 
-        return new LazyChatModel(() -> new OpenAiChatModel.OpenAiChatModelBuilder()
-                .modelName(model)
-                .organizationId(openAiOrganizationId)
-                .apiKey(openAiApiKey)
-                .temperature(temperature)
-                .seed(seed)
-                .build());
+        return new LazyChatModel(() -> {
+            var builder = new OpenAiChatModel.OpenAiChatModelBuilder()
+                    .modelName(model)
+                    .organizationId(openAiOrganizationId)
+                    .apiKey(openAiApiKey)
+                    .seed(seed);
+            if (reasoningEffort != null && !reasoningEffort.isBlank()) {
+                builder.reasoningEffort(reasoningEffort);
+            }
+            // Los modelos de razonamiento solo admiten temperature cuando no razonan.
+            if (reasoningEffort == null || "none".equalsIgnoreCase(reasoningEffort)) {
+                builder.temperature(temperature);
+            }
+            return builder.build();
+        });
     }
 
     /**
@@ -312,10 +337,11 @@ public class ChatLanguageModelProvider {
      * Returns the parameters used to create the cache key for this model.
      * This method is used to identify the cache uniquely.
      *
-     * @return The {@link ClassifierCacheParameter} (model name, seed, temperature) identifying this model's cache
+     * @return The {@link ClassifierCacheParameter} (model name, seed, temperature, reasoning
+     *     effort) identifying this model's cache
      * @see edu.kit.kastel.sdq.lissa.ratlr.cache.CacheManager#getCache(Object, CacheParameter)
      */
     public ClassifierCacheParameter cacheParameters() {
-        return new ClassifierCacheParameter(modelName, seed, temperature);
+        return new ClassifierCacheParameter(modelName, seed, temperature, reasoningEffort);
     }
 }

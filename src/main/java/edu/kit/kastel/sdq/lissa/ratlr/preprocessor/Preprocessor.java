@@ -93,6 +93,7 @@ public abstract class Preprocessor {
             case "code" ->
                 switch (configuration.name()) {
                     case "code_chunking" -> new CodeChunkingPreprocessor(configuration, contextStore);
+                    case "code_structural" -> new CodeStructuralPreprocessor(configuration, contextStore);
                     case "code_method" -> new CodeMethodPreprocessor(configuration, contextStore);
                     case "code_tree" -> new CodeTreePreprocessor(configuration, contextStore);
                     default ->

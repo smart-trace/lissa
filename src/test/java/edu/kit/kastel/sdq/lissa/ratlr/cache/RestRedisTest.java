@@ -51,7 +51,8 @@ public class RestRedisTest {
             new GenericContainer<>(DockerImageName.parse("redis:latest")).withExposedPorts(6379);
 
     RestRedisCache<ClassifierCacheKey> restCache;
-    private final ClassifierCacheParameter cacheParameter = new ClassifierCacheParameter("test", 1, 0.0);
+    private final ClassifierCacheParameter cacheParameter =
+            new ClassifierCacheParameter("test", 1, 0.0, null);
 
     private static Path envFile;
     private static Thread serverThread;
@@ -121,7 +122,7 @@ public class RestRedisTest {
     @DisplayName("Test REST Redis client connection")
     void testRestRedisConnection() {
         Cache.createByType(
-                CacheType.REST_REDIS, new ClassifierCacheParameter("test", 1, 0.0), null, new ObjectMapper());
+                CacheType.REST_REDIS, new ClassifierCacheParameter("test", 1, 0.0, null), null, new ObjectMapper());
     }
 
     /**

@@ -1,4 +1,4 @@
-/* Licensed under MIT 2025. */
+/* Licensed under MIT 2025-2026. */
 package edu.kit.kastel.sdq.lissa.ratlr.resultaggregator;
 
 import java.util.LinkedHashSet;
@@ -43,6 +43,11 @@ import edu.kit.kastel.sdq.lissa.ratlr.knowledge.TraceLink;
 public class AnyResultAggregator extends ResultAggregator {
     /** The desired granularity level for source elements */
     private final int sourceGranularity;
+    /** Value of the granularity arguments that keeps the compared element itself, whatever its depth */
+    public static final String COMPARABLE = "comparable";
+
+    private final boolean sourceComparable;
+    private final boolean targetComparable;
     /** The desired granularity level for target elements */
     private final int targetGranularity;
 
@@ -54,8 +59,12 @@ public class AnyResultAggregator extends ResultAggregator {
      */
     public AnyResultAggregator(ModuleConfiguration configuration, ContextStore contextStore) {
         super(contextStore);
-        this.sourceGranularity = configuration.argumentAsInt("source_granularity", 0);
-        this.targetGranularity = configuration.argumentAsInt("target_granularity", 0);
+        String source = configuration.argumentAsString("source_granularity", "0");
+        String target = configuration.argumentAsString("target_granularity", "0");
+        this.sourceComparable = COMPARABLE.equals(source);
+        this.targetComparable = COMPARABLE.equals(target);
+        this.sourceGranularity = sourceComparable ? 0 : Integer.parseInt(source);
+        this.targetGranularity = targetComparable ? 0 : Integer.parseInt(target);
     }
 
     /**
@@ -80,10 +89,13 @@ public class AnyResultAggregator extends ResultAggregator {
             List<ClassificationResult> classificationResults) {
         Set<TraceLink> traceLinks = new LinkedHashSet<>();
         for (var result : classificationResults) {
-            var sourceElementsForTraceLink =
-                    buildListOfValidElements(result.source(), sourceGranularity, sourceElements);
+            var sourceElementsForTraceLink = sourceComparable
+                    ? List.of(result.source())
+                    : buildListOfValidElements(result.source(), sourceGranularity, sourceElements);
             var target = result.target();
-            var targetElementsForTraceLink = buildListOfValidElements(target, targetGranularity, targetElements);
+            var targetElementsForTraceLink = targetComparable
+                    ? List.of(target)
+                    : buildListOfValidElements(target, targetGranularity, targetElements);
             for (var sourceElement : sourceElementsForTraceLink) {
                 for (var targetElement : targetElementsForTraceLink) {
                     traceLinks.add(new TraceLink(sourceElement.getIdentifier(), targetElement.getIdentifier()));

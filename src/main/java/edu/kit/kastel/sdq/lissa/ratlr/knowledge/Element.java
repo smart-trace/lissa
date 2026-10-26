@@ -63,6 +63,10 @@ public final class Element extends Knowledge {
     @JsonProperty
     private final boolean compare;
 
+    @JsonProperty
+    @Nullable
+    private final CodeMetadata codeMetadata;
+
     /**
      * Creates a new element from JSON data.
      * This constructor is used by Jackson for deserialization.
@@ -81,11 +85,16 @@ public final class Element extends Knowledge {
             @JsonProperty("content") String content,
             @JsonProperty("granularity") int granularity,
             @JsonProperty("parentId") String parentId,
-            @JsonProperty("compare") boolean compare) {
+            @JsonProperty("compare") boolean compare,
+            @JsonProperty("codeMetadata") @Nullable CodeMetadata codeMetadata) {
         super(identifier, type, content);
         this.granularity = granularity;
         this.parentId = parentId;
         this.compare = compare;
+        this.codeMetadata = codeMetadata;
+        if (codeMetadata != null && compare != (codeMetadata.role() == CodeMetadata.Role.COMPARABLE)) {
+            throw new IllegalArgumentException("Comparison flag disagrees with structural role");
+        }
     }
 
     /**
@@ -105,11 +114,26 @@ public final class Element extends Knowledge {
             int granularity,
             @Nullable Element parent,
             boolean compare) {
+        this(identifier, type, content, granularity, parent, compare, null);
+    }
+
+    public Element(
+            String identifier,
+            String type,
+            String content,
+            int granularity,
+            @Nullable Element parent,
+            boolean compare,
+            @Nullable CodeMetadata codeMetadata) {
         super(identifier, type, content);
         this.granularity = granularity;
         this.parentId = parent == null ? null : parent.getIdentifier();
         this.parent = parent;
         this.compare = compare;
+        this.codeMetadata = codeMetadata;
+        if (codeMetadata != null && compare != (codeMetadata.role() == CodeMetadata.Role.COMPARABLE)) {
+            throw new IllegalArgumentException("Comparison flag disagrees with structural role");
+        }
     }
 
     /**
@@ -150,6 +174,10 @@ public final class Element extends Knowledge {
      */
     public boolean isCompare() {
         return compare;
+    }
+
+    public @Nullable CodeMetadata getCodeMetadata() {
+        return codeMetadata;
     }
 
     @Override

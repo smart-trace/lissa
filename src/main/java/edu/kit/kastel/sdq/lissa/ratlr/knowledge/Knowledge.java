@@ -1,4 +1,4 @@
-/* Licensed under MIT 2025. */
+/* Licensed under MIT 2025-2026. */
 package edu.kit.kastel.sdq.lissa.ratlr.knowledge;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
@@ -77,6 +77,12 @@ public abstract sealed class Knowledge permits Artifact, Element {
     public final String getContent() {
         // We do want to return the normalized content here
         return normalizedContent;
+    }
+
+    /** Original source, without line-ending normalization; required for parser offsets. */
+    @JsonIgnore
+    public final String getOriginalContent() {
+        return content;
     }
 
     /**
