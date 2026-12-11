@@ -133,13 +133,12 @@ class StructuralEvaluationTest {
                 assertTrue(List.of("method", "constructor").contains(m.kind()), m.logicalKey());
             }
         }
-        units.stream()
-                .filter(e -> e.getCodeMetadata().artifactPath().endsWith("/ImageProvider.java"))
-                .forEach(e -> System.out.printf(
-                        "EVAL ImageProvider: %s %s %s%n",
-                        e.getCodeMetadata().kind(),
-                        e.getCodeMetadata().name(),
-                        e.getCodeMetadata().role()));
+        for (var unit : units) {
+            var metadata = unit.getCodeMetadata();
+            if (metadata.artifactPath().endsWith("/ImageProvider.java")) {
+                System.out.printf("EVAL ImageProvider: %s %s %s%n", metadata.kind(), metadata.name(), metadata.role());
+            }
+        }
         int exact = 0;
         for (var unit : units) {
             var m = unit.getCodeMetadata();
