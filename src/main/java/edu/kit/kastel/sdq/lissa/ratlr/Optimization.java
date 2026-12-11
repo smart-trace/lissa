@@ -33,6 +33,7 @@ public class Optimization {
 
     private static final Logger logger = LoggerFactory.getLogger(Optimization.class);
     private final Path configFile;
+    private final Path outputDirectory;
 
     private OptimizerConfiguration configuration;
 
@@ -60,6 +61,12 @@ public class Optimization {
      * @throws NullPointerException If configFile is null
      */
     public Optimization(Path configFile) throws IOException {
+        this(configFile, Path.of(""));
+    }
+
+    /** Loads the optimization configuration and writes its report to the given directory. */
+    public Optimization(Path configFile, Path outputDirectory) throws IOException {
+        this.outputDirectory = Objects.requireNonNull(outputDirectory);
         this.configFile = Objects.requireNonNull(configFile);
         setup();
     }
@@ -123,7 +130,8 @@ public class Optimization {
             return results;
         }
 
-        Statistics.generateOptimizationStatistics(configFile.toFile(), configuration, results.getLast());
+        Statistics.generateOptimizationStatistics(
+                configFile.toFile(), configuration, results.getLast(), outputDirectory);
 
         logger.info("Optimized prompt after {} steps: \n {}", results.size(), results.getLast());
         CacheManager.getDefaultInstance().flush();

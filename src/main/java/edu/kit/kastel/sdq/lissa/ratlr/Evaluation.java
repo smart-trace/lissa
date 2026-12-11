@@ -66,6 +66,7 @@ public class Evaluation {
 
     private static final Logger logger = LoggerFactory.getLogger(Evaluation.class);
     private final @Nullable Path configFile;
+    private final Path outputDirectory;
 
     private final EvaluationConfiguration configuration;
     private final CacheUsage cacheUsage = new CacheUsage();
@@ -120,6 +121,12 @@ public class Evaluation {
      * @throws NullPointerException If configFile is null
      */
     public Evaluation(Path configFile) throws IOException {
+        this(configFile, Path.of(""));
+    }
+
+    /** Loads the configuration file and writes result files to the given directory. */
+    public Evaluation(Path configFile, Path outputDirectory) throws IOException {
+        this.outputDirectory = Objects.requireNonNull(outputDirectory);
         this.configFile = Objects.requireNonNull(configFile);
         configuration = new ObjectMapper().readValue(configFile.toFile(), EvaluationConfiguration.class);
         setup();
@@ -143,6 +150,7 @@ public class Evaluation {
      * @throws NullPointerException If configFile is null
      */
     public Evaluation(Path configFile, String prompt) throws IOException {
+        this.outputDirectory = Path.of("");
         this.configFile = Objects.requireNonNull(configFile);
         EvaluationConfiguration loadedConfiguration =
                 new ObjectMapper().readValue(configFile.toFile(), EvaluationConfiguration.class);
@@ -184,6 +192,7 @@ public class Evaluation {
      * @throws IOException If there are issues setting up the cache
      */
     public Evaluation(EvaluationConfiguration config) throws IOException {
+        this.outputDirectory = Path.of("");
         this.configuration = config;
         this.configFile = null;
         setup();
@@ -191,6 +200,7 @@ public class Evaluation {
 
     /** Evalúa con proveedores y caché explícitos. El llamador conserva la propiedad de la caché. */
     public Evaluation(EvaluationConfiguration config, ProviderConfiguration providers, CacheManager caches) {
+        this.outputDirectory = Path.of("");
         this.configuration = Objects.requireNonNull(config);
         this.configFile = null;
         this.cacheManager = Objects.requireNonNull(caches);
@@ -290,8 +300,13 @@ public class Evaluation {
                 configFileName = "in_memory_configuration.json";
             }
             Statistics.generateStatistics(
-                    traceLinks, configFileName, configuration, getSourceArtifactCount(), getTargetArtifactCount());
-            Statistics.saveTraceLinks(traceLinks, configFileName, configuration);
+                    traceLinks,
+                    configFileName,
+                    configuration,
+                    getSourceArtifactCount(),
+                    getTargetArtifactCount(),
+                    outputDirectory);
+            Statistics.saveTraceLinks(traceLinks, configFileName, configuration, outputDirectory);
         }
         cacheManager.flush();
 
