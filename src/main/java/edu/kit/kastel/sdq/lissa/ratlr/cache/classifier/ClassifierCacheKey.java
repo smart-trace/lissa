@@ -26,6 +26,7 @@ public final class ClassifierCacheKey implements CacheKey {
     private final double temperature;
     private final LargeLanguageModelCacheMode mode;
     private final String content;
+    private final String reasoningEffort;
 
     @JsonIgnore
     private final String localKey;
@@ -38,6 +39,7 @@ public final class ClassifierCacheKey implements CacheKey {
      * @param temperature The temperature setting used in the cached operation
      * @param mode The mode of operation that was cached (classification for backward compatibility)
      * @param content The content that was processed in the cached operation
+     * @param reasoningEffort The requested reasoning effort, or null when unspecified
      * @param localKey A local key for additional identification, not included in JSON serialization
      */
     private ClassifierCacheKey(
@@ -46,12 +48,14 @@ public final class ClassifierCacheKey implements CacheKey {
             double temperature,
             LargeLanguageModelCacheMode mode,
             String content,
+            String reasoningEffort,
             String localKey) {
         this.model = model;
         this.seed = seed;
         this.temperature = temperature;
         this.mode = mode;
         this.content = content;
+        this.reasoningEffort = reasoningEffort;
         this.localKey = localKey;
     }
 
@@ -64,12 +68,14 @@ public final class ClassifierCacheKey implements CacheKey {
      * @return A new classifier cache key
      */
     static ClassifierCacheKey of(ClassifierCacheParameter cacheParameter, String content) {
+        String effort = cacheParameter.reasoningEffort();
         return new ClassifierCacheKey(
                 cacheParameter.modelName(),
                 cacheParameter.seed(),
                 cacheParameter.temperature(),
                 LargeLanguageModelCacheMode.CHAT,
                 content,
+                effort == null || effort.isBlank() ? null : effort,
                 KeyGenerator.generateKey(content));
     }
 
@@ -125,17 +131,20 @@ public final class ClassifierCacheKey implements CacheKey {
                 && Double.doubleToLongBits(this.temperature) == Double.doubleToLongBits(that.temperature)
                 && Objects.equals(this.mode, that.mode)
                 && Objects.equals(this.content, that.content)
+                && Objects.equals(this.reasoningEffort, that.reasoningEffort)
                 && Objects.equals(this.localKey, that.localKey);
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(model, seed, temperature, mode, content, localKey);
+        return Objects.hash(model, seed, temperature, mode, content, reasoningEffort, localKey);
     }
 
     @Override
     public String toString() {
         return "ClassifierCacheKey[" + "model=" + model + ", " + "seed=" + seed + ", " + "temperature=" + temperature
-                + ", " + "mode=" + mode + ", " + "content=" + content + ", " + "localKey=" + localKey + ']';
+                + ", " + "mode=" + mode + ", " + "content=" + content + ", " + "reasoningEffort=" + reasoningEffort
+                + ", "
+                + "localKey=" + localKey + ']';
     }
 }
